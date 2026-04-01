@@ -1,0 +1,60 @@
+{
+  "skill_name": "git-deploy-workflow",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "deploy: merge feature/login into staging",
+      "expected_output": "Skill runs full workflow: syncs all branches, merges feature/login into staging with no conflicts, detects changed files, and outputs ready-to-run SCP commands in a copy-pasteable block.",
+      "expectations": [
+        "Output contains a SYNC section showing branch pull results",
+        "Output shows merge of feature/login into staging",
+        "Output detects and lists changed files after merge",
+        "Output includes SCP commands in format: scp <local_path> user@host:<remote_path>",
+        "No conflict section appears (happy path)",
+        "SCP commands are grouped in a single copy-pasteable block",
+        "Skill asks for SCP host/user/path if .deploy-config does not exist"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "deploy: there's a new branch on origin called feature/onboarding I haven't pulled yet",
+      "expected_output": "Skill detects the untracked remote branch feature/onboarding, asks the user whether to track it locally, and if confirmed, checks it out with tracking. Then continues the normal workflow.",
+      "expectations": [
+        "Skill identifies feature/onboarding as an untracked remote branch",
+        "Skill asks user for confirmation before tracking the branch",
+        "If user says yes, skill runs git checkout --track origin/feature/onboarding",
+        "Skill does not force-track without confirmation",
+        "Skill reports the new branch in the SYNC section output",
+        "Workflow continues normally after handling the new branch"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "deploy: merge feature/payment into main",
+      "expected_output": "Skill merges feature/payment into main, encounters conflicts, prints a full conflict summary with per-file recommendations (which side to keep and why), then pauses and waits for the user to type 'resume' before continuing. After resume, commits the merge and generates SCP list.",
+      "expectations": [
+        "Skill prints a conflict summary block listing ALL conflicted files before pausing",
+        "Each conflicted file shows what OURS (main) changed vs THEIRS (feature/payment)",
+        "Each file includes a recommendation (keep OURS or THEIRS) with a one-sentence reason",
+        "Skill explicitly pauses and prints instructions to type 'resume' or 'abort'",
+        "Skill does NOT auto-resolve or continue without user input",
+        "After resume, skill stages and commits the merge",
+        "After resume, skill generates the SCP upload list"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "deploy: generate scp list after merging feature/ui-fix into staging",
+      "expected_output": "Skill merges feature/ui-fix into staging, then generates a clean SCP upload list for all changed files. If .deploy-config exists, uses it without asking. If not, asks once for host/user/path and offers to save.",
+      "expectations": [
+        "Skill records PRE_MERGE_HEAD before the merge",
+        "Skill runs git diff --name-only between PRE_MERGE_HEAD and HEAD after merge",
+        "SCP commands are printed in a clearly delimited copy-pasteable block",
+        "Excluded files (node_modules, .git, .log files) do not appear in the SCP list",
+        "If .deploy-config is present, skill uses it without asking",
+        "If .deploy-config is absent, skill asks for host/user/path once and offers to save",
+        "Output shows total file count in the SCP block header"
+      ]
+    }
+  ]
+}
